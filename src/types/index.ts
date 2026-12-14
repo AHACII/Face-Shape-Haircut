@@ -21,6 +21,8 @@ export interface Customer {
   id: string;
   name: string;
   faceShape: FaceShape;
+  confidence: number;
   photoUrl?: string;
   createdAt: string;
+  updatedAt?: string;
 }

@@ -1,5 +1,18 @@
-import { supabase } from '../lib/supabase';
 import { Customer, FaceShape } from '../types';
+
+const API_URL = import.meta.env.VITE_API_URL || '/api';
+
+async function request<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
+  });
+
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  if (res.status === 204) return null;
+  return (await res.json()) as T;
+}
 
 export const saveCustomer = async (
   name: string,
@@ -8,23 +21,10 @@ export const saveCustomer = async (
   photoUrl?: string
 ): Promise<Customer | null> => {
   try {
-    const { data, error } = await supabase
-      .from('customers')
-      .insert({
-        name,
-        face_shape: faceShape,
-        confidence,
-        photo_url: photoUrl,
-      })
-      .select()
-      .maybeSingle();
-
-    if (error) {
-      console.error('Error saving customer:', error);
-      return null;
-    }
-
-    return data as Customer;
+    return await request<Customer>('/customers', {
+      method: 'POST',
+      body: JSON.stringify({ name, faceShape, confidence, photoUrl }),
+    });
   } catch (error) {
     console.error('Error saving customer:', error);
     return null;
@@ -35,20 +35,9 @@ export const searchCustomerByName = async (
   name: string
 ): Promise<Customer | null> => {
   try {
-    const { data, error } = await supabase
-      .from('customers')
-      .select('*')
-      .ilike('name', `%${name}%`)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (error) {
-      console.error('Error searching customer:', error);
-      return null;
-    }
-
-    return data as Customer;
+    return await request<Customer>(
+      `/customers/search?name=${encodeURIComponent(name)}`
+    );
   } catch (error) {
     console.error('Error searching customer:', error);
     return null;
@@ -57,17 +46,7 @@ export const searchCustomerByName = async (
 
 export const getAllCustomers = async (): Promise<Customer[]> => {
   try {
-    const { data, error } = await supabase
-      .from('customers')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching customers:', error);
-      return [];
-    }
-
-    return (data as Customer[]) || [];
+    return (await request<Customer[]>('/customers')) ?? [];
   } catch (error) {
     console.error('Error fetching customers:', error);
     return [];
@@ -76,25 +55,13 @@ export const getAllCustomers = async (): Promise<Customer[]> => {
 
 export const updateCustomer = async (
   id: string,
-  updates: Partial<Omit<Customer, 'id' | 'createdAt'>>
+  updates: Partial<Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>>
 ): Promise<Customer | null> => {
   try {
-    const { data, error } = await supabase
-      .from('customers')
-      .update({
-        ...updates,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', id)
-      .select()
-      .maybeSingle();
-
-    if (error) {
-      console.error('Error updating customer:', error);
-      return null;
-    }
-
-    return data as Customer;
+    return await request<Customer>(`/customers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
   } catch (error) {
     console.error('Error updating customer:', error);
     return null;

@@ -8,10 +8,12 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "server": "npm --prefix server run dev",
+    "migrate": "npm --prefix server run migrate",
+    "setup": "npm install && npm --prefix server install"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.57.4",
     "face-api.js": "^0.20.0",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
